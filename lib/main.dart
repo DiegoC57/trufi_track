@@ -1,0 +1,34 @@
+import 'package:flutter/material.dart';
+import 'screens/splash_screen.dart';
+import 'screens/home_screen.dart';
+import 'screens/detail_screen.dart';
+import 'theme/app_theme.dart';
+
+
+/// Punto de entrada de la aplicación TrufiTrack.
+/// Configura la navegación y el tema global.
+void main() {
+ WidgetsFlutterBinding.ensureInitialized();
+ runApp(const TrufiTrackApp());
+}
+
+
+class TrufiTrackApp extends StatelessWidget {
+ const TrufiTrackApp({super.key});
+
+
+ @override
+ Widget build(BuildContext context) {
+   return MaterialApp(
+     title: 'TrufiTrack',
+     debugShowCheckedModeBanner: false,
+     theme: AppTheme.theme,
+     initialRoute: '/',
+     routes: {
+       '/': (context) => const SplashScreen(),
+       '/home': (context) => const HomeScreen(),
+       '/detail': (context) => const DetailScreen(),
+     },
+   );
+ }
+}
