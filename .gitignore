@@ -14,6 +14,7 @@ build/
 **/android/app/release/
 *.jks
 *.keystore
+android/gradle.properties
 
 # iOS/macOS
 .last_build_id

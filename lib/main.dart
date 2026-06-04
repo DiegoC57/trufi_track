@@ -25,7 +25,7 @@ class TrufiTrackApp extends StatelessWidget {
      theme: AppTheme.theme,
      initialRoute: '/',
      routes: {
-       '/': (context) => const SplashScreen(),
+       '/': (context) => const SplashScreen(),//un poco mas
        '/home': (context) => const HomeScreen(),
        '/detail': (context) => const DetailScreen(),
      },
