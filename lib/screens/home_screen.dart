@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
-import '../data/seed_data.dart';
-import '../models/linea_trufi.dart';
-import '../theme/app_theme.dart';
-import '../widgets/linea_card.dart';
 
-/// Pantalla principal que muestra la lista de líneas de trufis.
-/// Incluye barra de búsqueda para filtrar líneas en tiempo real.
-/// Cumple con las Historias de Usuario 1 y 2 del Sprint 1.
+import '../core/enums/tipo_linea_vista.dart';
+import '../models/linea_trufi.dart';
+import '../services/linea_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/home/home_header.dart';
+import '../widgets/home/lineas_bottom_bar.dart';
+import '../widgets/home/lineas_list.dart';
+import '../widgets/home/lineas_section_title.dart';
+import '../widgets/home/lineas_state_widgets.dart';
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -16,18 +19,24 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   final TextEditingController _searchController = TextEditingController();
-  List<LineaTrufi> _filteredLineas = [];
-  bool _isSearching = false;
-  late AnimationController _listAnimController;
+  final LineaService _lineaService = LineaService();
+
+  late final AnimationController _listAnimController;
+
+  TipoLineaVista _tipoActual = TipoLineaVista.normal;
+  String _query = '';
+
+  bool get _isSearching => _query.trim().isNotEmpty;
 
   @override
   void initState() {
     super.initState();
-    _filteredLineas = SeedData.lineas;
+
     _listAnimController = AnimationController(
       duration: const Duration(milliseconds: 600),
       vsync: this,
     );
+
     _listAnimController.forward();
   }
 
@@ -38,338 +47,143 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  void _filterLineas(String query) {
+  void _cambiarTipo(TipoLineaVista nuevoTipo) {
+    if (_tipoActual == nuevoTipo) return;
+
     setState(() {
-      _isSearching = query.isNotEmpty;
-      if (query.isEmpty) {
-        _filteredLineas = SeedData.lineas;
-      } else {
-        _filteredLineas = SeedData.lineas
-            .where((linea) => linea.matchesSearch(query))
-            .toList();
-      }
+      _tipoActual = nuevoTipo;
+      _query = '';
+      _searchController.clear();
     });
+
+    _reiniciarAnimacion();
+  }
+
+  void _buscar(String value) {
+    setState(() {
+      _query = value;
+    });
+  }
+
+  void _limpiarBusqueda() {
+    _searchController.clear();
+    _buscar('');
+  }
+
+  void _reiniciarAnimacion() {
+    _listAnimController.reset();
+    _listAnimController.forward();
+  }
+
+  List<LineaTrufi> _filtrarLineas(List<LineaTrufi> lineas) {
+    final query = _query.trim();
+
+    if (query.isEmpty) {
+      return lineas;
+    }
+
+    return lineas.where((linea) => linea.matchesSearch(query)).toList();
+  }
+
+  void _abrirDetalle(LineaTrufi linea) {
+    Navigator.pushNamed(
+      context,
+      '/detail',
+      arguments: linea,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          // Header con gradiente y barra de búsqueda
-          SliverToBoxAdapter(
-            child: Container(
-              decoration: const BoxDecoration(
-                gradient: AppColors.headerGradient,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(28),
-                  bottomRight: Radius.circular(28),
+      body: StreamBuilder<List<LineaTrufi>>(
+        stream: _lineaService.obtenerLineasPorTipo(_tipoActual.tipoFirestore),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return LineasErrorState(
+              error: snapshot.error.toString(),
+              onRetry: () => setState(() {}),
+            );
+          }
+
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const LineasLoadingState();
+          }
+
+          final lineasFirebase = snapshot.data ?? [];
+          final lineasFiltradas = _filtrarLineas(lineasFirebase);
+
+          return CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: HomeHeader(
+                  tipoActual: _tipoActual,
+                  totalLineas: lineasFirebase.length,
+                  searchController: _searchController,
+                  query: _query,
+                  onSearchChanged: _buscar,
+                  onLoginTap: _showLoginPendienteDialog,
                 ),
               ),
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Título y logo
-                      Row(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.asset(
-                                'assets/images/logo.png',
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'TrufiTrack',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineMedium
-                                    ?.copyWith(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                              ),
-                              Text(
-                                'Cochabamba, Bolivia',
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.75),
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const Spacer(),
-                          // Ícono de info
-                          Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: IconButton(
-                              icon: const Icon(Icons.info_outline_rounded,
-                                  color: Colors.white),
-                              onPressed: () => _showAboutDialog(context),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
 
-                      // Estadística rápida
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.directions_bus_rounded,
-                                color: Colors.white, size: 20),
-                            const SizedBox(width: 10),
-                            Text(
-                              '${SeedData.lineas.length} líneas disponibles',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w500,
-                                fontSize: 14,
-                              ),
-                            ),
-                            const Spacer(),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: AppColors.success,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: const Text(
-                                'Activo',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Barra de búsqueda (Historia de Usuario 2)
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.1),
-                              blurRadius: 20,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: TextField(
-                          controller: _searchController,
-                          onChanged: _filterLineas,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            color: AppColors.textPrimary,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'Buscar por línea, ruta o parada...',
-                            prefixIcon: const Icon(
-                              Icons.search_rounded,
-                              color: AppColors.primary,
-                              size: 22,
-                            ),
-                            suffixIcon: _isSearching
-                                ? IconButton(
-                                    icon: const Icon(Icons.close_rounded,
-                                        size: 20),
-                                    onPressed: () {
-                                      _searchController.clear();
-                                      _filterLineas('');
-                                    },
-                                  )
-                                : null,
-                            border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 20, vertical: 16),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+              SliverToBoxAdapter(
+                child: LineasSectionTitle(
+                  title: _isSearching ? 'Resultados' : _tipoActual.titulo,
+                  resultCount: lineasFiltradas.length,
+                  isSearching: _isSearching,
+                  onClearSearch: _limpiarBusqueda,
                 ),
               ),
-            ),
-          ),
 
-          // Sección título de lista
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
-              child: Row(
-                children: [
-                  Text(
-                    _isSearching
-                        ? 'Resultados (${_filteredLineas.length})'
-                        : 'Líneas de Trufis',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const Spacer(),
-                  if (_isSearching)
-                    TextButton(
-                      onPressed: () {
-                        _searchController.clear();
-                        _filterLineas('');
-                      },
-                      child: const Text('Ver todas'),
-                    ),
-                ],
-              ),
-            ),
-          ),
-
-          // Lista de líneas (Historia de Usuario 1)
-          _filteredLineas.isEmpty
-              ? SliverToBoxAdapter(
-                  child: _buildEmptyState(),
+              if (lineasFirebase.isEmpty)
+                SliverToBoxAdapter(
+                  child: LineasEmptyState(tipoActual: _tipoActual),
                 )
-              : SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final linea = _filteredLineas[index];
-                      return AnimatedBuilder(
-                        animation: _listAnimController,
-                        builder: (context, child) {
-                          final delay = (index * 0.1).clamp(0.0, 1.0);
-                          final animation = Tween<double>(
-                            begin: 0.0,
-                            end: 1.0,
-                          ).animate(
-                            CurvedAnimation(
-                              parent: _listAnimController,
-                              curve: Interval(
-                                delay,
-                                (delay + 0.4).clamp(0.0, 1.0),
-                                curve: Curves.easeOutCubic,
-                              ),
-                            ),
-                          );
-                          return FadeTransition(
-                            opacity: animation,
-                            child: SlideTransition(
-                              position: Tween<Offset>(
-                                begin: const Offset(0, 0.15),
-                                end: Offset.zero,
-                              ).animate(animation),
-                              child: child,
-                            ),
-                          );
-                        },
-                        child: LineaCard(
-                          linea: linea,
-                          onTap: () {
-                            Navigator.pushNamed(
-                              context,
-                              '/detail',
-                              arguments: linea,
-                            );
-                          },
-                        ),
-                      );
-                    },
-                    childCount: _filteredLineas.length,
-                  ),
+              else if (lineasFiltradas.isEmpty)
+                const SliverToBoxAdapter(
+                  child: LineasEmptySearchState(),
+                )
+              else
+                LineasList(
+                  lineas: lineasFiltradas,
+                  animationController: _listAnimController,
+                  onTapLinea: _abrirDetalle,
                 ),
 
-          // Espacio final
-          const SliverToBoxAdapter(
-            child: SizedBox(height: 24),
-          ),
-        ],
+              const SliverToBoxAdapter(
+                child: SizedBox(height: 90),
+              ),
+            ],
+          );
+        },
+      ),
+      bottomNavigationBar: LineasBottomBar(
+        tipoActual: _tipoActual,
+        onChanged: _cambiarTipo,
       ),
     );
   }
 
-  Widget _buildEmptyState() {
-    return Padding(
-      padding: const EdgeInsets.all(40),
-      child: Column(
-        children: [
-          Icon(
-            Icons.search_off_rounded,
-            size: 64,
-            color: AppColors.textSecondary.withValues(alpha: 0.3),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No se encontraron líneas',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Intenta buscar con otro término',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showAboutDialog(BuildContext context) {
+  void _showLoginPendienteDialog() {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Row(
           children: [
-            Icon(Icons.directions_bus_filled_rounded, color: AppColors.primary),
+            Icon(Icons.account_circle_outlined, color: AppColors.primary),
             SizedBox(width: 10),
-            Text('TrufiTrack'),
+            Text('Administrador'),
           ],
         ),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Aplicación para visualizar rutas de trufis en Cochabamba, Bolivia.',
-            ),
-            SizedBox(height: 12),
-            Text('Versión: 1.0.0'),
-            Text('Grupo: N°39'),
-            SizedBox(height: 8),
-            Text('UMSS - Facultad de Ciencias y Tecnología',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-          ],
+        content: const Text(
+          'La pantalla de inicio de sesión la agregaremos en la siguiente parte. '
+          'Después de iniciar sesión podrás agregar, editar y eliminar líneas.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cerrar'),
+            child: const Text('Entendido'),
           ),
         ],
       ),
