@@ -8,11 +8,18 @@ class LineasList extends StatelessWidget {
   final AnimationController animationController;
   final ValueChanged<LineaTrufi> onTapLinea;
 
+  final bool isAdmin;
+  final ValueChanged<LineaTrufi> onEditLinea;
+  final ValueChanged<LineaTrufi> onDeleteLinea;
+
   const LineasList({
     super.key,
     required this.lineas,
     required this.animationController,
     required this.onTapLinea,
+    required this.isAdmin,
+    required this.onEditLinea,
+    required this.onDeleteLinea,
   });
 
   @override
@@ -54,7 +61,10 @@ class LineasList extends StatelessWidget {
             },
             child: LineaCard(
               linea: linea,
+              isAdmin: isAdmin,
               onTap: () => onTapLinea(linea),
+              onEdit: () => onEditLinea(linea),
+              onDelete: () => onDeleteLinea(linea),
             ),
           );
         },

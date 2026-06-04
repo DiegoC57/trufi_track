@@ -8,7 +8,6 @@ import 'firebase_options.dart';
 import 'screens/auth/login_screen.dart';
 
 
-
 /// Punto de entrada de la aplicación TrufiTrack.
 /// Configura la navegación y el tema global.
 void main() async{

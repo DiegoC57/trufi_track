@@ -88,6 +88,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     return lineas.where((linea) => linea.matchesSearch(query)).toList();
   }
 
+  void _abrirDetalle(LineaTrufi linea) {
+    Navigator.pushNamed(context, '/detail', arguments: linea);
+  }
+
   void _abrirLogin() {
     Navigator.pushNamed(context, '/login');
   }
@@ -105,9 +109,32 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-  void _abrirDetalle(LineaTrufi linea) {
-    Navigator.pushNamed(context, '/detail', arguments: linea);
+  void _abrirAgregarLinea() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('El formulario Agregar línea lo haremos en la Parte 5.'),
+      ),
+    );
   }
+
+  void _abrirEditarLinea(LineaTrufi linea) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Editar ${linea.nombre} lo haremos en la Parte 5.'),
+      ),
+    );
+  }
+
+  void _confirmarEliminarLinea(LineaTrufi linea) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(
+        'Eliminar "${linea.nombre}" ',
+      ),
+    ),
+  );
+}
+
 
   @override
   Widget build(BuildContext context) {
@@ -171,13 +198,24 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       lineas: lineasFiltradas,
                       animationController: _listAnimController,
                       onTapLinea: _abrirDetalle,
+                      isAdmin: isLoggedIn,
+                      onEditLinea: _abrirEditarLinea,
+                      onDeleteLinea: _confirmarEliminarLinea,
                     ),
 
-                  const SliverToBoxAdapter(child: SizedBox(height: 90)),
+                  const SliverToBoxAdapter(child: SizedBox(height: 100)),
                 ],
               );
             },
           ),
+          floatingActionButton: isLoggedIn
+              ? FloatingActionButton.extended(
+                  onPressed: _abrirAgregarLinea,
+                  backgroundColor: AppColors.primary,
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Agregar'),
+                )
+              : null,
           bottomNavigationBar: LineasBottomBar(
             tipoActual: _tipoActual,
             onChanged: _cambiarTipo,

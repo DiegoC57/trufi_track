@@ -101,7 +101,10 @@ class _HeaderTop extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
+            child: Image.asset(
+              'assets/images/logo.png',
+              fit: BoxFit.cover,
+            ),
           ),
         ),
         const SizedBox(width: 14),
@@ -112,9 +115,9 @@ class _HeaderTop extends StatelessWidget {
               Text(
                 'TrufiTrack',
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                ),
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
               ),
               Text(
                 isLoggedIn ? 'Modo administrador' : 'Cochabamba, Bolivia',
@@ -154,6 +157,20 @@ class _HeaderTop extends StatelessWidget {
             itemBuilder: (context) {
               if (isLoggedIn) {
                 return const [
+                  PopupMenuItem(
+                    enabled: false,
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.verified_user_rounded,
+                          color: AppColors.primary,
+                        ),
+                        SizedBox(width: 10),
+                        Text('Administrador activo'),
+                      ],
+                    ),
+                  ),
+                  PopupMenuDivider(),
                   PopupMenuItem(
                     value: 'logout',
                     child: Row(
