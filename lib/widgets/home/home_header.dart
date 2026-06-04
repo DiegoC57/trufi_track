@@ -10,6 +10,8 @@ class HomeHeader extends StatelessWidget {
   final String query;
   final ValueChanged<String> onSearchChanged;
   final VoidCallback onLoginTap;
+  final bool isLoggedIn;
+  final VoidCallback onLogoutTap;
 
   const HomeHeader({
     super.key,
@@ -19,6 +21,8 @@ class HomeHeader extends StatelessWidget {
     required this.query,
     required this.onSearchChanged,
     required this.onLoginTap,
+    required this.isLoggedIn,
+    required this.onLogoutTap,
   });
 
   bool get _isSearching => query.trim().isNotEmpty;
@@ -48,12 +52,13 @@ class HomeHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _HeaderTop(onLoginTap: onLoginTap),
-              const SizedBox(height: 20),
-              _HeaderCounter(
-                icon: _iconoContador,
-                text: tituloCantidad,
+              _HeaderTop(
+                isLoggedIn: isLoggedIn,
+                onLoginTap: onLoginTap,
+                onLogoutTap: onLogoutTap,
               ),
+              const SizedBox(height: 20),
+              _HeaderCounter(icon: _iconoContador, text: tituloCantidad),
               const SizedBox(height: 16),
               _SearchBox(
                 controller: searchController,
@@ -73,10 +78,14 @@ class HomeHeader extends StatelessWidget {
 }
 
 class _HeaderTop extends StatelessWidget {
+  final bool isLoggedIn;
   final VoidCallback onLoginTap;
+  final VoidCallback onLogoutTap;
 
   const _HeaderTop({
+    required this.isLoggedIn,
     required this.onLoginTap,
+    required this.onLogoutTap,
   });
 
   @override
@@ -92,10 +101,7 @@ class _HeaderTop extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: Image.asset(
-              'assets/images/logo.png',
-              fit: BoxFit.cover,
-            ),
+            child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
           ),
         ),
         const SizedBox(width: 14),
@@ -106,12 +112,12 @@ class _HeaderTop extends StatelessWidget {
               Text(
                 'TrufiTrack',
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               Text(
-                'Cochabamba, Bolivia',
+                isLoggedIn ? 'Modo administrador' : 'Cochabamba, Bolivia',
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.75),
                   fontSize: 13,
@@ -125,12 +131,55 @@ class _HeaderTop extends StatelessWidget {
             color: Colors.white.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: IconButton(
-            icon: const Icon(
-              Icons.account_circle_outlined,
+          child: PopupMenuButton<String>(
+            icon: Icon(
+              isLoggedIn
+                  ? Icons.admin_panel_settings_rounded
+                  : Icons.account_circle_outlined,
               color: Colors.white,
             ),
-            onPressed: onLoginTap,
+            color: AppColors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            onSelected: (value) {
+              if (value == 'login') {
+                onLoginTap();
+              }
+
+              if (value == 'logout') {
+                onLogoutTap();
+              }
+            },
+            itemBuilder: (context) {
+              if (isLoggedIn) {
+                return const [
+                  PopupMenuItem(
+                    value: 'logout',
+                    child: Row(
+                      children: [
+                        Icon(Icons.logout_rounded, color: AppColors.error),
+                        SizedBox(width: 10),
+                        Text('Cerrar sesión'),
+                      ],
+                    ),
+                  ),
+                ];
+              }
+
+              return const [
+                PopupMenuItem(
+                  value: 'login',
+                  child: Row(
+                    children: [
+                      Icon(Icons.login_rounded, color: AppColors.primary),
+                      SizedBox(width: 10),
+                      Text('Iniciar sesión'),
+                    ],
+                  ),
+                ),
+              ];
+            },
           ),
         ),
       ],
@@ -142,18 +191,12 @@ class _HeaderCounter extends StatelessWidget {
   final IconData icon;
   final String text;
 
-  const _HeaderCounter({
-    required this.icon,
-    required this.text,
-  });
+  const _HeaderCounter({required this.icon, required this.text});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 10,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(12),
@@ -173,10 +216,7 @@ class _HeaderCounter extends StatelessWidget {
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 10,
-              vertical: 4,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: AppColors.success,
               borderRadius: BorderRadius.circular(20),
@@ -226,10 +266,7 @@ class _SearchBox extends StatelessWidget {
       child: TextField(
         controller: controller,
         onChanged: onChanged,
-        style: const TextStyle(
-          fontSize: 15,
-          color: AppColors.textPrimary,
-        ),
+        style: const TextStyle(fontSize: 15, color: AppColors.textPrimary),
         decoration: InputDecoration(
           hintText: 'Buscar por línea, ruta o parada...',
           prefixIcon: const Icon(

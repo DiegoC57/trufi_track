@@ -9,6 +9,8 @@ import '../widgets/home/lineas_bottom_bar.dart';
 import '../widgets/home/lineas_list.dart';
 import '../widgets/home/lineas_section_title.dart';
 import '../widgets/home/lineas_state_widgets.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../services/auth_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -20,6 +22,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   final TextEditingController _searchController = TextEditingController();
   final LineaService _lineaService = LineaService();
+  final AuthService _authService = AuthService();
 
   late final AnimationController _listAnimController;
 
@@ -85,108 +88,102 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     return lineas.where((linea) => linea.matchesSearch(query)).toList();
   }
 
-  void _abrirDetalle(LineaTrufi linea) {
-    Navigator.pushNamed(
-      context,
-      '/detail',
-      arguments: linea,
+  void _abrirLogin() {
+    Navigator.pushNamed(context, '/login');
+  }
+
+  Future<void> _cerrarSesion() async {
+    await _authService.logout();
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Sesión cerrada.'),
+        backgroundColor: AppColors.success,
+      ),
     );
+  }
+
+  void _abrirDetalle(LineaTrufi linea) {
+    Navigator.pushNamed(context, '/detail', arguments: linea);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: StreamBuilder<List<LineaTrufi>>(
-        stream: _lineaService.obtenerLineasPorTipo(_tipoActual.tipoFirestore),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return LineasErrorState(
-              error: snapshot.error.toString(),
-              onRetry: () => setState(() {}),
-            );
-          }
+    return StreamBuilder<User?>(
+      stream: _authService.authStateChanges,
+      builder: (context, authSnapshot) {
+        final isLoggedIn = authSnapshot.data != null;
 
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const LineasLoadingState();
-          }
+        return Scaffold(
+          body: StreamBuilder<List<LineaTrufi>>(
+            stream: _lineaService.obtenerLineasPorTipo(
+              _tipoActual.tipoFirestore,
+            ),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return LineasErrorState(
+                  error: snapshot.error.toString(),
+                  onRetry: () => setState(() {}),
+                );
+              }
 
-          final lineasFirebase = snapshot.data ?? [];
-          final lineasFiltradas = _filtrarLineas(lineasFirebase);
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const LineasLoadingState();
+              }
 
-          return CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: HomeHeader(
-                  tipoActual: _tipoActual,
-                  totalLineas: lineasFirebase.length,
-                  searchController: _searchController,
-                  query: _query,
-                  onSearchChanged: _buscar,
-                  onLoginTap: _showLoginPendienteDialog,
-                ),
-              ),
+              final lineasFirebase = snapshot.data ?? [];
+              final lineasFiltradas = _filtrarLineas(lineasFirebase);
 
-              SliverToBoxAdapter(
-                child: LineasSectionTitle(
-                  title: _isSearching ? 'Resultados' : _tipoActual.titulo,
-                  resultCount: lineasFiltradas.length,
-                  isSearching: _isSearching,
-                  onClearSearch: _limpiarBusqueda,
-                ),
-              ),
+              return CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: HomeHeader(
+                      tipoActual: _tipoActual,
+                      totalLineas: lineasFirebase.length,
+                      searchController: _searchController,
+                      query: _query,
+                      onSearchChanged: _buscar,
+                      onLoginTap: _abrirLogin,
+                      isLoggedIn: isLoggedIn,
+                      onLogoutTap: _cerrarSesion,
+                    ),
+                  ),
 
-              if (lineasFirebase.isEmpty)
-                SliverToBoxAdapter(
-                  child: LineasEmptyState(tipoActual: _tipoActual),
-                )
-              else if (lineasFiltradas.isEmpty)
-                const SliverToBoxAdapter(
-                  child: LineasEmptySearchState(),
-                )
-              else
-                LineasList(
-                  lineas: lineasFiltradas,
-                  animationController: _listAnimController,
-                  onTapLinea: _abrirDetalle,
-                ),
+                  SliverToBoxAdapter(
+                    child: LineasSectionTitle(
+                      title: _isSearching ? 'Resultados' : _tipoActual.titulo,
+                      resultCount: lineasFiltradas.length,
+                      isSearching: _isSearching,
+                      onClearSearch: _limpiarBusqueda,
+                    ),
+                  ),
 
-              const SliverToBoxAdapter(
-                child: SizedBox(height: 90),
-              ),
-            ],
-          );
-        },
-      ),
-      bottomNavigationBar: LineasBottomBar(
-        tipoActual: _tipoActual,
-        onChanged: _cambiarTipo,
-      ),
-    );
-  }
+                  if (lineasFirebase.isEmpty)
+                    SliverToBoxAdapter(
+                      child: LineasEmptyState(tipoActual: _tipoActual),
+                    )
+                  else if (lineasFiltradas.isEmpty)
+                    const SliverToBoxAdapter(child: LineasEmptySearchState())
+                  else
+                    LineasList(
+                      lineas: lineasFiltradas,
+                      animationController: _listAnimController,
+                      onTapLinea: _abrirDetalle,
+                    ),
 
-  void _showLoginPendienteDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
-          children: [
-            Icon(Icons.account_circle_outlined, color: AppColors.primary),
-            SizedBox(width: 10),
-            Text('Administrador'),
-          ],
-        ),
-        content: const Text(
-          'La pantalla de inicio de sesión la agregaremos en la siguiente parte. '
-          'Después de iniciar sesión podrás agregar, editar y eliminar líneas.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Entendido'),
+                  const SliverToBoxAdapter(child: SizedBox(height: 90)),
+                ],
+              );
+            },
           ),
-        ],
-      ),
+          bottomNavigationBar: LineasBottomBar(
+            tipoActual: _tipoActual,
+            onChanged: _cambiarTipo,
+          ),
+        );
+      },
     );
   }
 }
