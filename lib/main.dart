@@ -3,12 +3,20 @@ import 'screens/splash_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/detail_screen.dart';
 import 'theme/app_theme.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+
 
 
 /// Punto de entrada de la aplicación TrufiTrack.
 /// Configura la navegación y el tema global.
-void main() {
+void main() async{
  WidgetsFlutterBinding.ensureInitialized();
+
+ await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+  
  runApp(const TrufiTrackApp());
 }
 
