@@ -125,16 +125,69 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-  void _confirmarEliminarLinea(LineaTrufi linea) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(
-        'Eliminar "${linea.nombre}" ',
-      ),
-    ),
-  );
-}
+  Future<void> _confirmarEliminarLinea(LineaTrufi linea) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: AppColors.error),
+              SizedBox(width: 10),
+              Text('Eliminar línea'),
+            ],
+          ),
+          content: Text(
+            '¿Seguro que deseas eliminar "${linea.nombre}"?\n\n'
+            'Esta acción no se puede deshacer.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+              onPressed: () => Navigator.pop(context, true),
+              icon: const Icon(Icons.delete_outline_rounded),
+              label: const Text('Eliminar'),
+            ),
+          ],
+        );
+      },
+    );
 
+    if (confirmar != true) return;
+
+    await _eliminarLinea(linea);
+  }
+
+  Future<void> _eliminarLinea(LineaTrufi linea) async {
+    try {
+      await _lineaService.eliminarLinea(linea.id);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${linea.nombre} eliminada correctamente.'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo eliminar la línea.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
