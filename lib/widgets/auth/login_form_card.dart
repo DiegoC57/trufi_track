@@ -7,8 +7,6 @@ class LoginFormCard extends StatefulWidget {
   final TextEditingController emailController;
   final TextEditingController passwordController;
   final bool loading;
-  final bool rememberMe;
-  final ValueChanged<bool?> onRememberChanged;
   final VoidCallback onLogin;
 
   const LoginFormCard({
@@ -17,8 +15,6 @@ class LoginFormCard extends StatefulWidget {
     required this.emailController,
     required this.passwordController,
     required this.loading,
-    required this.rememberMe,
-    required this.onRememberChanged,
     required this.onLogin,
   });
 
@@ -83,27 +79,7 @@ class _LoginFormCardState extends State<LoginFormCard> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Checkbox(
-                  value: widget.rememberMe,
-                  onChanged: widget.loading ? null : widget.onRememberChanged,
-                  activeColor: AppColors.primary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                ),
-                const Text(
-                  'Recordarme',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
               height: 54,
@@ -168,9 +144,7 @@ class _LoginFormCardState extends State<LoginFormCard> {
 class _FormLabel extends StatelessWidget {
   final String text;
 
-  const _FormLabel({
-    required this.text,
-  });
+  const _FormLabel({required this.text});
 
   @override
   Widget build(BuildContext context) {
@@ -214,10 +188,7 @@ class _AuthTextField extends StatelessWidget {
       enabled: true,
       decoration: InputDecoration(
         hintText: hintText,
-        prefixIcon: Icon(
-          icon,
-          color: AppColors.primary,
-        ),
+        prefixIcon: Icon(icon, color: AppColors.primary),
         suffixIcon: suffixIcon,
         filled: true,
         fillColor: AppColors.background,
@@ -239,16 +210,11 @@ class _AuthTextField extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(
-            color: AppColors.primary,
-            width: 1.4,
-          ),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(
-            color: AppColors.error,
-          ),
+          borderSide: const BorderSide(color: AppColors.error),
         ),
       ),
     );

@@ -73,7 +73,6 @@ class LineaCard extends StatelessWidget {
                           child: _LineaInfo(
                             linea: linea,
                             color: color,
-                            esEspecial: _esEspecial,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -138,6 +137,8 @@ class _LineaBadge extends StatelessWidget {
               fontSize: 22,
             ),
           ),
+
+          // Se mantiene solamente el indicador ESP para líneas especiales.
           if (esEspecial)
             Positioned(
               bottom: 6,
@@ -169,17 +170,15 @@ class _LineaBadge extends StatelessWidget {
 class _LineaInfo extends StatelessWidget {
   final LineaTrufi linea;
   final Color color;
-  final bool esEspecial;
 
   const _LineaInfo({
     required this.linea,
     required this.color,
-    required this.esEspecial,
   });
 
   @override
   Widget build(BuildContext context) {
-    final title = esEspecial ? 'Especial ${linea.numeroLinea}' : linea.nombre;
+    final title = linea.nombre;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -258,12 +257,6 @@ class _LineaInfo extends StatelessWidget {
               text: linea.circulacion,
               color: color,
             ),
-            if (esEspecial)
-              _MiniChip(
-                icon: Icons.star_rounded,
-                text: 'Especial',
-                color: color,
-              ),
           ],
         ),
       ],

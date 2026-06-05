@@ -22,7 +22,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   bool _loading = false;
-  bool _rememberMe = true;
 
   @override
   void dispose() {
@@ -62,10 +61,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final message = _authService.getErrorMessage(error);
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: AppColors.error,
-        ),
+        SnackBar(content: Text(message), backgroundColor: AppColors.error),
       );
     } catch (_) {
       if (!mounted) return;
@@ -85,12 +81,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _toggleRememberMe(bool? value) {
-    setState(() {
-      _rememberMe = value ?? false;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -108,58 +98,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   emailController: _emailController,
                   passwordController: _passwordController,
                   loading: _loading,
-                  rememberMe: _rememberMe,
-                  onRememberChanged: _toggleRememberMe,
                   onLogin: _login,
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            const _LoginInfoCard(),
             const SizedBox(height: 30),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _LoginInfoCard extends StatelessWidget {
-  const _LoginInfoCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 24),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.12),
-        ),
-      ),
-      child: const Row(
-        children: [
-          CircleAvatar(
-            backgroundColor: Color(0xFFE3F2FD),
-            child: Icon(
-              Icons.directions_bus_rounded,
-              color: AppColors.primary,
-            ),
-          ),
-          SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              'Después de iniciar sesión podrás agregar, editar y eliminar líneas normales y especiales.',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w500,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -24,19 +24,40 @@ class _AgregarLineaScreenState extends State<AgregarLineaScreen> {
   final TextEditingController _numeroController = TextEditingController();
   final TextEditingController _nombreController = TextEditingController();
   final TextEditingController _recorridoController = TextEditingController();
-  final TextEditingController _paradaSalidaController =
-      TextEditingController();
+  final TextEditingController _paradaSalidaController = TextEditingController();
   final TextEditingController _paradaFinalController = TextEditingController();
   final TextEditingController _horarioInicioController =
       TextEditingController();
-  final TextEditingController _horarioFinalController =
-      TextEditingController();
+  final TextEditingController _horarioFinalController = TextEditingController();
 
   String _tipo = 'normal';
   String _circulacion = 'Ida y Vuelta';
   String _color = '#1565C0';
-  bool _activa = true;
   bool _saving = false;
+  bool _initialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    if (_initialized) return;
+
+    final args = ModalRoute.of(context)?.settings.arguments;
+
+    if (args is String) {
+      if (args == 'especial') {
+        _tipo = 'especial';
+        _circulacion = 'Solo Ida';
+        _color = '#0D47A1';
+      } else {
+        _tipo = 'normal';
+        _circulacion = 'Ida y Vuelta';
+        _color = '#1565C0';
+      }
+    }
+
+    _initialized = true;
+  }
 
   @override
   void dispose() {
@@ -48,6 +69,14 @@ class _AgregarLineaScreenState extends State<AgregarLineaScreen> {
     _horarioInicioController.dispose();
     _horarioFinalController.dispose();
     super.dispose();
+  }
+
+  String _formatearRecorrido(String value) {
+    return value
+        .split(',')
+        .map((item) => item.trim())
+        .where((item) => item.isNotEmpty)
+        .join(' → ');
   }
 
   Future<void> _guardarLinea() async {
@@ -80,7 +109,7 @@ class _AgregarLineaScreenState extends State<AgregarLineaScreen> {
         numeroLinea: numero,
         nombre: nombre,
         tipo: _tipo,
-        recorrido: _recorridoController.text.trim(),
+        recorrido: _formatearRecorrido(_recorridoController.text),
         paradaSalida: _paradaSalidaController.text.trim(),
         paradaFinal: _paradaFinalController.text.trim(),
         circulacion: _circulacion,
@@ -89,7 +118,7 @@ class _AgregarLineaScreenState extends State<AgregarLineaScreen> {
         fotoTrufi: 'assets/images/trufi_default.png',
         fotoMapa: 'assets/images/route_map.png',
         color: _color,
-        activa: _activa,
+        activa: true,
       );
 
       await _lineaService.agregarLinea(nuevaLinea);
@@ -170,21 +199,18 @@ class _AgregarLineaScreenState extends State<AgregarLineaScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 100),
             children: [
-              _FormIntroCard(tipo: _tipo),
-              const SizedBox(height: 20),
-
               LineaTextField(
                 controller: _numeroController,
-                label: 'Número o código de línea',
-                hintText: 'Ej. 101, 210, N1, S1',
+                label: 'Número de línea',
+                hintText: 'Ej. 212',
                 icon: Icons.confirmation_number_outlined,
               ),
               const SizedBox(height: 18),
 
               LineaTextField(
                 controller: _nombreController,
-                label: 'Nombre de la línea',
-                hintText: 'Ej. Línea 101 o Especial N1',
+                label: 'Nombre ruta general',
+                hintText: 'Ej. Sacaba',
                 icon: Icons.drive_file_rename_outline_rounded,
                 validator: (_) => null,
               ),
@@ -223,8 +249,7 @@ class _AgregarLineaScreenState extends State<AgregarLineaScreen> {
               LineaTextField(
                 controller: _recorridoController,
                 label: 'Recorrido',
-                hintText:
-                    'Ej. Colcapirhua → Av. Blanco Galindo → Cala Cala',
+                hintText: 'Ej. Sacaba, Tranca, Tacopoca',
                 icon: Icons.route_rounded,
                 maxLines: 3,
               ),
@@ -253,8 +278,7 @@ class _AgregarLineaScreenState extends State<AgregarLineaScreen> {
                       controller: _horarioInicioController,
                       label: 'Horario inicio',
                       icon: Icons.play_circle_outline_rounded,
-                      onTap: () =>
-                          _seleccionarHora(_horarioInicioController),
+                      onTap: () => _seleccionarHora(_horarioInicioController),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -302,16 +326,6 @@ class _AgregarLineaScreenState extends State<AgregarLineaScreen> {
                 },
               ),
               const SizedBox(height: 18),
-
-              _ActiveSwitch(
-                value: _activa,
-                onChanged: (value) {
-                  setState(() {
-                    _activa = value;
-                  });
-                },
-              ),
-
               const SizedBox(height: 26),
 
               SizedBox(
@@ -340,54 +354,6 @@ class _AgregarLineaScreenState extends State<AgregarLineaScreen> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _FormIntroCard extends StatelessWidget {
-  final String tipo;
-
-  const _FormIntroCard({
-    required this.tipo,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isSpecial = tipo == 'especial';
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.12),
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            isSpecial
-                ? Icons.nightlight_round
-                : Icons.directions_bus_rounded,
-            color: AppColors.primary,
-            size: 30,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              isSpecial
-                  ? 'Crearás una línea especial para horarios o recorridos específicos.'
-                  : 'Crearás una línea normal visible para los usuarios.',
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -436,67 +402,16 @@ class _TimeField extends StatelessWidget {
   }
 }
 
-class _ActiveSwitch extends StatelessWidget {
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  const _ActiveSwitch({
-    required this.value,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0xFFE0E6EF),
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            value ? Icons.check_circle_rounded : Icons.cancel_rounded,
-            color: value ? AppColors.success : AppColors.error,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              value ? 'Línea activa' : 'Línea inactiva',
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          Switch(
-            value: value,
-            activeThumbColor: AppColors.success,
-            onChanged: onChanged,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _UnauthorizedAddView extends StatelessWidget {
   final VoidCallback onLogin;
 
-  const _UnauthorizedAddView({
-    required this.onLogin,
-  });
+  const _UnauthorizedAddView({required this.onLogin});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Agregar línea'),
-      ),
+      appBar: AppBar(title: const Text('Agregar línea')),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(28),
@@ -517,10 +432,7 @@ class _UnauthorizedAddView extends StatelessWidget {
               const Text(
                 'Debes iniciar sesión como administrador para agregar líneas.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  height: 1.4,
-                ),
+                style: TextStyle(color: AppColors.textSecondary, height: 1.4),
               ),
               const SizedBox(height: 20),
               FilledButton.icon(

@@ -6,11 +6,11 @@ import '../services/linea_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home/home_header.dart';
 import '../widgets/home/lineas_bottom_bar.dart';
-import '../widgets/home/lineas_list.dart';
 import '../widgets/home/lineas_section_title.dart';
 import '../widgets/home/lineas_state_widgets.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
+import '../widgets/linea_card.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -27,9 +27,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   late final AnimationController _listAnimController;
 
   TipoLineaVista _tipoActual = TipoLineaVista.normal;
-  String _query = '';
-
-  bool get _isSearching => _query.trim().isNotEmpty;
+  final ValueNotifier<String> _queryNotifier = ValueNotifier<String>('');
 
   @override
   void initState() {
@@ -46,6 +44,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   @override
   void dispose() {
     _searchController.dispose();
+    _queryNotifier.dispose();
     _listAnimController.dispose();
     super.dispose();
   }
@@ -55,22 +54,21 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
     setState(() {
       _tipoActual = nuevoTipo;
-      _query = '';
-      _searchController.clear();
     });
+
+    _searchController.clear();
+    _queryNotifier.value = '';
 
     _reiniciarAnimacion();
   }
 
   void _buscar(String value) {
-    setState(() {
-      _query = value;
-    });
+    _queryNotifier.value = value;
   }
 
   void _limpiarBusqueda() {
     _searchController.clear();
-    _buscar('');
+    _queryNotifier.value = '';
   }
 
   void _reiniciarAnimacion() {
@@ -78,14 +76,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     _listAnimController.forward();
   }
 
-  List<LineaTrufi> _filtrarLineas(List<LineaTrufi> lineas) {
-    final query = _query.trim();
+  List<LineaTrufi> _filtrarLineas(List<LineaTrufi> lineas, String query) {
+    final cleanQuery = query.trim();
 
-    if (query.isEmpty) {
+    if (cleanQuery.isEmpty) {
       return lineas;
     }
 
-    return lineas.where((linea) => linea.matchesSearch(query)).toList();
+    return lineas.where((linea) => linea.matchesSearch(cleanQuery)).toList();
   }
 
   void _abrirDetalle(LineaTrufi linea) {
@@ -110,7 +108,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   void _abrirAgregarLinea() {
-    Navigator.pushNamed(context, '/lineas/agregar');
+    Navigator.pushNamed(
+      context,
+      '/lineas/agregar',
+      arguments: _tipoActual.tipoFirestore,
+    );
   }
 
   void _abrirEditarLinea(LineaTrufi linea) {
@@ -206,7 +208,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               }
 
               final lineasFirebase = snapshot.data ?? [];
-              final lineasFiltradas = _filtrarLineas(lineasFirebase);
 
               return CustomScrollView(
                 slivers: [
@@ -215,7 +216,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       tipoActual: _tipoActual,
                       totalLineas: lineasFirebase.length,
                       searchController: _searchController,
-                      query: _query,
+                      queryListenable: _queryNotifier,
                       onSearchChanged: _buscar,
                       onLoginTap: _abrirLogin,
                       isLoggedIn: isLoggedIn,
@@ -223,32 +224,44 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     ),
                   ),
 
-                  SliverToBoxAdapter(
-                    child: LineasSectionTitle(
-                      title: _isSearching ? 'Resultados' : _tipoActual.titulo,
-                      resultCount: lineasFiltradas.length,
-                      isSearching: _isSearching,
-                      onClearSearch: _limpiarBusqueda,
-                    ),
+                  ValueListenableBuilder<String>(
+                    valueListenable: _queryNotifier,
+                    builder: (context, query, _) {
+                      final isSearching = query.trim().isNotEmpty;
+                      final lineasFiltradas = _filtrarLineas(
+                        lineasFirebase,
+                        query,
+                      );
+
+                      return SliverList(
+                        delegate: SliverChildListDelegate([
+                          LineasSectionTitle(
+                            title: isSearching
+                                ? 'Resultados'
+                                : _tipoActual.titulo,
+                            resultCount: lineasFiltradas.length,
+                            isSearching: isSearching,
+                            onClearSearch: _limpiarBusqueda,
+                          ),
+
+                          if (lineasFirebase.isEmpty)
+                            LineasEmptyState(tipoActual: _tipoActual)
+                          else if (lineasFiltradas.isEmpty)
+                            const LineasEmptySearchState()
+                          else
+                            _LineasListWrapper(
+                              lineas: lineasFiltradas,
+                              onTapLinea: _abrirDetalle,
+                              isAdmin: isLoggedIn,
+                              onEditLinea: _abrirEditarLinea,
+                              onDeleteLinea: _confirmarEliminarLinea,
+                            ),
+
+                          const SizedBox(height: 100),
+                        ]),
+                      );
+                    },
                   ),
-
-                  if (lineasFirebase.isEmpty)
-                    SliverToBoxAdapter(
-                      child: LineasEmptyState(tipoActual: _tipoActual),
-                    )
-                  else if (lineasFiltradas.isEmpty)
-                    const SliverToBoxAdapter(child: LineasEmptySearchState())
-                  else
-                    LineasList(
-                      lineas: lineasFiltradas,
-                      animationController: _listAnimController,
-                      onTapLinea: _abrirDetalle,
-                      isAdmin: isLoggedIn,
-                      onEditLinea: _abrirEditarLinea,
-                      onDeleteLinea: _confirmarEliminarLinea,
-                    ),
-
-                  const SliverToBoxAdapter(child: SizedBox(height: 100)),
                 ],
               );
             },
@@ -267,6 +280,39 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           ),
         );
       },
+    );
+  }
+}
+
+class _LineasListWrapper extends StatelessWidget {
+  final List<LineaTrufi> lineas;
+  final ValueChanged<LineaTrufi> onTapLinea;
+  final bool isAdmin;
+  final ValueChanged<LineaTrufi> onEditLinea;
+  final ValueChanged<LineaTrufi> onDeleteLinea;
+
+  const _LineasListWrapper({
+    required this.lineas,
+    required this.onTapLinea,
+    required this.isAdmin,
+    required this.onEditLinea,
+    required this.onDeleteLinea,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: List.generate(lineas.length, (index) {
+        final linea = lineas[index];
+
+        return LineaCard(
+          linea: linea,
+          isAdmin: isAdmin,
+          onTap: () => onTapLinea(linea),
+          onEdit: () => onEditLinea(linea),
+          onDelete: () => onDeleteLinea(linea),
+        );
+      }),
     );
   }
 }

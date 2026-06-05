@@ -24,20 +24,17 @@ class _EditarLineaScreenState extends State<EditarLineaScreen> {
   final TextEditingController _numeroController = TextEditingController();
   final TextEditingController _nombreController = TextEditingController();
   final TextEditingController _recorridoController = TextEditingController();
-  final TextEditingController _paradaSalidaController =
-      TextEditingController();
+  final TextEditingController _paradaSalidaController = TextEditingController();
   final TextEditingController _paradaFinalController = TextEditingController();
   final TextEditingController _horarioInicioController =
       TextEditingController();
-  final TextEditingController _horarioFinalController =
-      TextEditingController();
+  final TextEditingController _horarioFinalController = TextEditingController();
 
   LineaTrufi? _lineaOriginal;
 
   String _tipo = 'normal';
   String _circulacion = 'Ida y Vuelta';
   String _color = '#1565C0';
-  bool _activa = true;
   bool _saving = false;
   bool _initialized = false;
 
@@ -57,10 +54,22 @@ class _EditarLineaScreenState extends State<EditarLineaScreen> {
     _initialized = true;
   }
 
+  String _formatearRecorrido(String value) {
+    return value
+        .split(',')
+        .map((item) => item.trim())
+        .where((item) => item.isNotEmpty)
+        .join(' → ');
+  }
+
+  String _recorridoParaEditar(String value) {
+    return value.replaceAll('→', ',');
+  }
+
   void _cargarDatos(LineaTrufi linea) {
     _numeroController.text = linea.numeroLinea;
     _nombreController.text = linea.nombre;
-    _recorridoController.text = linea.recorrido;
+    _recorridoController.text = _recorridoParaEditar(linea.recorrido);
     _paradaSalidaController.text = linea.paradaSalida;
     _paradaFinalController.text = linea.paradaFinal;
     _horarioInicioController.text = linea.horarioInicio;
@@ -69,7 +78,6 @@ class _EditarLineaScreenState extends State<EditarLineaScreen> {
     _tipo = linea.tipo;
     _circulacion = linea.circulacion;
     _color = linea.color;
-    _activa = linea.activa;
   }
 
   @override
@@ -88,10 +96,7 @@ class _EditarLineaScreenState extends State<EditarLineaScreen> {
     final linea = _lineaOriginal;
 
     if (linea == null) {
-      _mostrarMensaje(
-        'No se encontró la línea para editar.',
-        isError: true,
-      );
+      _mostrarMensaje('No se encontró la línea para editar.', isError: true);
       return;
     }
 
@@ -123,7 +128,7 @@ class _EditarLineaScreenState extends State<EditarLineaScreen> {
         numeroLinea: numero,
         nombre: nombre,
         tipo: _tipo,
-        recorrido: _recorridoController.text.trim(),
+        recorrido: _formatearRecorrido(_recorridoController.text),
         paradaSalida: _paradaSalidaController.text.trim(),
         paradaFinal: _paradaFinalController.text.trim(),
         circulacion: _circulacion,
@@ -132,7 +137,7 @@ class _EditarLineaScreenState extends State<EditarLineaScreen> {
         fotoTrufi: linea.fotoTrufi,
         fotoMapa: linea.fotoMapa,
         color: _color,
-        activa: _activa,
+        activa: linea.activa,
       );
 
       await _lineaService.actualizarLinea(lineaActualizada);
@@ -185,10 +190,7 @@ class _EditarLineaScreenState extends State<EditarLineaScreen> {
     final hour = int.tryParse(parts[0]) ?? TimeOfDay.now().hour;
     final minute = int.tryParse(parts[1]) ?? TimeOfDay.now().minute;
 
-    return TimeOfDay(
-      hour: hour.clamp(0, 23),
-      minute: minute.clamp(0, 59),
-    );
+    return TimeOfDay(hour: hour.clamp(0, 23), minute: minute.clamp(0, 59));
   }
 
   void _mostrarMensaje(String message, {bool isError = false}) {
@@ -231,24 +233,18 @@ class _EditarLineaScreenState extends State<EditarLineaScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 100),
             children: [
-              _EditIntroCard(
-                tipo: _tipo,
-                numeroLinea: _numeroController.text,
-              ),
-              const SizedBox(height: 20),
-
               LineaTextField(
                 controller: _numeroController,
-                label: 'Número o código de línea',
-                hintText: 'Ej. 101, 210, N1, S1',
+                label: 'Número de línea',
+                hintText: 'Ej. 212',
                 icon: Icons.confirmation_number_outlined,
               ),
               const SizedBox(height: 18),
 
               LineaTextField(
                 controller: _nombreController,
-                label: 'Nombre de la línea',
-                hintText: 'Ej. Línea 101 o Especial N1',
+                label: 'Nombre ruta general',
+                hintText: 'Ej. Sacaba',
                 icon: Icons.drive_file_rename_outline_rounded,
                 validator: (_) => null,
               ),
@@ -280,8 +276,7 @@ class _EditarLineaScreenState extends State<EditarLineaScreen> {
               LineaTextField(
                 controller: _recorridoController,
                 label: 'Recorrido',
-                hintText:
-                    'Ej. Colcapirhua → Av. Blanco Galindo → Cala Cala',
+                hintText: 'Ej. Sacaba, Tranca, Tacopoca',
                 icon: Icons.route_rounded,
                 maxLines: 3,
               ),
@@ -310,8 +305,7 @@ class _EditarLineaScreenState extends State<EditarLineaScreen> {
                       controller: _horarioInicioController,
                       label: 'Horario inicio',
                       icon: Icons.play_circle_outline_rounded,
-                      onTap: () =>
-                          _seleccionarHora(_horarioInicioController),
+                      onTap: () => _seleccionarHora(_horarioInicioController),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -359,16 +353,6 @@ class _EditarLineaScreenState extends State<EditarLineaScreen> {
                 },
               ),
               const SizedBox(height: 18),
-
-              _ActiveSwitch(
-                value: _activa,
-                onChanged: (value) {
-                  setState(() {
-                    _activa = value;
-                  });
-                },
-              ),
-
               const SizedBox(height: 26),
 
               SizedBox(
@@ -397,54 +381,6 @@ class _EditarLineaScreenState extends State<EditarLineaScreen> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _EditIntroCard extends StatelessWidget {
-  final String tipo;
-  final String numeroLinea;
-
-  const _EditIntroCard({
-    required this.tipo,
-    required this.numeroLinea,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isSpecial = tipo == 'especial';
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.12),
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            isSpecial
-                ? Icons.nightlight_round
-                : Icons.directions_bus_rounded,
-            color: AppColors.primary,
-            size: 30,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              'Editando ${isSpecial ? 'línea especial' : 'línea normal'} $numeroLinea.',
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -493,67 +429,16 @@ class _TimeField extends StatelessWidget {
   }
 }
 
-class _ActiveSwitch extends StatelessWidget {
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  const _ActiveSwitch({
-    required this.value,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0xFFE0E6EF),
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            value ? Icons.check_circle_rounded : Icons.cancel_rounded,
-            color: value ? AppColors.success : AppColors.error,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              value ? 'Línea activa' : 'Línea inactiva',
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          Switch(
-            value: value,
-            activeColor: AppColors.success,
-            onChanged: onChanged,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _UnauthorizedEditView extends StatelessWidget {
   final VoidCallback onLogin;
 
-  const _UnauthorizedEditView({
-    required this.onLogin,
-  });
+  const _UnauthorizedEditView({required this.onLogin});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Editar línea'),
-      ),
+      appBar: AppBar(title: const Text('Editar línea')),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(28),
@@ -574,10 +459,7 @@ class _UnauthorizedEditView extends StatelessWidget {
               const Text(
                 'Debes iniciar sesión como administrador para editar líneas.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  height: 1.4,
-                ),
+                style: TextStyle(color: AppColors.textSecondary, height: 1.4),
               ),
               const SizedBox(height: 20),
               FilledButton.icon(
@@ -600,9 +482,7 @@ class _InvalidEditView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Editar línea'),
-      ),
+      appBar: AppBar(title: const Text('Editar línea')),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(28),
@@ -623,10 +503,7 @@ class _InvalidEditView extends StatelessWidget {
               const Text(
                 'No se recibió una línea válida para editar.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  height: 1.4,
-                ),
+                style: TextStyle(color: AppColors.textSecondary, height: 1.4),
               ),
               const SizedBox(height: 20),
               FilledButton.icon(

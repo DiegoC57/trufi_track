@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import 'package:flutter/foundation.dart';
 import '../../core/enums/tipo_linea_vista.dart';
 import '../../theme/app_theme.dart';
 
@@ -7,7 +7,7 @@ class HomeHeader extends StatelessWidget {
   final TipoLineaVista tipoActual;
   final int totalLineas;
   final TextEditingController searchController;
-  final String query;
+  final ValueListenable<String> queryListenable;
   final ValueChanged<String> onSearchChanged;
   final VoidCallback onLoginTap;
   final bool isLoggedIn;
@@ -18,14 +18,12 @@ class HomeHeader extends StatelessWidget {
     required this.tipoActual,
     required this.totalLineas,
     required this.searchController,
-    required this.query,
+    required this.queryListenable,
     required this.onSearchChanged,
     required this.onLoginTap,
     required this.isLoggedIn,
     required this.onLogoutTap,
   });
-
-  bool get _isSearching => query.trim().isNotEmpty;
 
   IconData get _iconoContador {
     return tipoActual.esNormal
@@ -60,13 +58,20 @@ class HomeHeader extends StatelessWidget {
               const SizedBox(height: 20),
               _HeaderCounter(icon: _iconoContador, text: tituloCantidad),
               const SizedBox(height: 16),
-              _SearchBox(
-                controller: searchController,
-                isSearching: _isSearching,
-                onChanged: onSearchChanged,
-                onClear: () {
-                  searchController.clear();
-                  onSearchChanged('');
+              ValueListenableBuilder<String>(
+                valueListenable: queryListenable,
+                builder: (context, query, _) {
+                  final isSearching = query.trim().isNotEmpty;
+
+                  return _SearchBox(
+                    controller: searchController,
+                    isSearching: isSearching,
+                    onChanged: onSearchChanged,
+                    onClear: () {
+                      searchController.clear();
+                      onSearchChanged('');
+                    },
+                  );
                 },
               ),
             ],
@@ -108,6 +113,7 @@ class _HeaderTop extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 14),
+
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,75 +135,107 @@ class _HeaderTop extends StatelessWidget {
             ],
           ),
         ),
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: PopupMenuButton<String>(
-            icon: Icon(
-              isLoggedIn
-                  ? Icons.admin_panel_settings_rounded
-                  : Icons.account_circle_outlined,
-              color: Colors.white,
-            ),
-            color: AppColors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            onSelected: (value) {
-              if (value == 'login') {
-                onLoginTap();
-              }
 
-              if (value == 'logout') {
-                onLogoutTap();
-              }
-            },
-            itemBuilder: (context) {
-              if (isLoggedIn) {
-                return const [
-                  PopupMenuItem(
-                    enabled: false,
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.verified_user_rounded,
-                          color: AppColors.primary,
-                        ),
-                        SizedBox(width: 10),
-                        Text('Administrador activo'),
-                      ],
-                    ),
-                  ),
-                  PopupMenuDivider(),
-                  PopupMenuItem(
-                    value: 'logout',
-                    child: Row(
-                      children: [
-                        Icon(Icons.logout_rounded, color: AppColors.error),
-                        SizedBox(width: 10),
-                        Text('Cerrar sesión'),
-                      ],
-                    ),
-                  ),
-                ];
-              }
-
-              return const [
-                PopupMenuItem(
-                  value: 'login',
-                  child: Row(
-                    children: [
-                      Icon(Icons.login_rounded, color: AppColors.primary),
-                      SizedBox(width: 10),
-                      Text('Iniciar sesión'),
-                    ],
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isLoggedIn) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Text(
+                  'Admin',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
                   ),
                 ),
-              ];
-            },
-          ),
+              ),
+              const SizedBox(width: 8),
+            ],
+
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: PopupMenuButton<String>(
+                icon: const Icon(
+                  Icons.account_circle_outlined,
+                  color: Colors.white,
+                ),
+                color: AppColors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                onSelected: (value) {
+                  if (value == 'login') {
+                    onLoginTap();
+                  }
+
+                  if (value == 'logout') {
+                    onLogoutTap();
+                  }
+                },
+                itemBuilder: (context) {
+                  if (isLoggedIn) {
+                    return const [
+                      PopupMenuItem(
+                        enabled: false,
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.verified_user_rounded,
+                              color: AppColors.primary,
+                            ),
+                            SizedBox(width: 10),
+                            Text('Administrador activo'),
+                          ],
+                        ),
+                      ),
+                      PopupMenuDivider(),
+                      PopupMenuItem(
+                        value: 'logout',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.logout_rounded,
+                              color: AppColors.error,
+                            ),
+                            SizedBox(width: 10),
+                            Text('Cerrar sesión'),
+                          ],
+                        ),
+                      ),
+                    ];
+                  }
+
+                  return const [
+                    PopupMenuItem(
+                      value: 'login',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.login_rounded,
+                            color: AppColors.primary,
+                          ),
+                          SizedBox(width: 10),
+                          Text('Iniciar sesión'),
+                        ],
+                      ),
+                    ),
+                  ];
+                },
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -229,21 +267,6 @@ class _HeaderCounter extends StatelessWidget {
                 color: Colors.white,
                 fontWeight: FontWeight.w500,
                 fontSize: 14,
-              ),
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.success,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Text(
-              'Activo',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 11,
               ),
             ),
           ),
