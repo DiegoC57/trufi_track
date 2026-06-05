@@ -29,6 +29,13 @@ class _AgregarLineaScreenState extends State<AgregarLineaScreen> {
   final TextEditingController _horarioInicioController =
       TextEditingController();
   final TextEditingController _horarioFinalController = TextEditingController();
+  final TextEditingController _fotoTrufiController = TextEditingController(
+    text: 'assets/images/trufi_default.png',
+  );
+
+  final TextEditingController _fotoMapaController = TextEditingController(
+    text: 'assets/images/route_map.png',
+  );
 
   String _tipo = 'normal';
   String _circulacion = 'Ida y Vuelta';
@@ -68,6 +75,8 @@ class _AgregarLineaScreenState extends State<AgregarLineaScreen> {
     _paradaFinalController.dispose();
     _horarioInicioController.dispose();
     _horarioFinalController.dispose();
+    _fotoTrufiController.dispose();
+    _fotoMapaController.dispose();
     super.dispose();
   }
 
@@ -115,8 +124,8 @@ class _AgregarLineaScreenState extends State<AgregarLineaScreen> {
         circulacion: _circulacion,
         horarioInicio: _horarioInicioController.text.trim(),
         horarioFinal: _horarioFinalController.text.trim(),
-        fotoTrufi: 'assets/images/trufi_default.png',
-        fotoMapa: 'assets/images/route_map.png',
+        fotoTrufi: _fotoTrufiController.text.trim(),
+        fotoMapa: _fotoMapaController.text.trim(),
         color: _color,
         activa: true,
       );
@@ -326,6 +335,25 @@ class _AgregarLineaScreenState extends State<AgregarLineaScreen> {
                 },
               ),
               const SizedBox(height: 18),
+
+              LineaTextField(
+                controller: _fotoTrufiController,
+                label: 'Foto trufi',
+                hintText: 'Ruta local de la imagen del trufi',
+                icon: Icons.image_outlined,
+                enabled: false,
+                validator: (_) => null,
+              ),
+              const SizedBox(height: 18),
+
+              LineaTextField(
+                controller: _fotoMapaController,
+                label: 'Foto mapa',
+                hintText: 'Ruta local del mapa de la ruta',
+                icon: Icons.map_outlined,
+                enabled: false,
+                validator: (_) => null,
+              ),
               const SizedBox(height: 26),
 
               SizedBox(

@@ -1,0 +1,6 @@
+route_id,route_short_name,route_long_name,route_desc,route_color
+0,270,MiniBus 270,Calle José Manuel Antezana -> Avenida Albina Patiño y Avenida Suarez Miranda,2196F3
+1,260,MiniBus 260,Innominada -> Calle República Dominicana y Calle Litoral,2196F3
+2,201,MiniBus 201,Innominada -> Calle República de Haití y Calle Litoral,2196F3
+3,205,MiniBus 205,Innominada -> Avenida 9 de Abril y Pasaje Scout,2196F3
+4,B,MicroBus B,Calle Trojes -> Calle Las Buganvillas,2196F3

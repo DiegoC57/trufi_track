@@ -12,6 +12,7 @@ class LineaTextField extends StatelessWidget {
   final String? Function(String?)? validator;
   final VoidCallback? onTap;
   final bool readOnly;
+  final bool enabled;
 
   const LineaTextField({
     super.key,
@@ -24,6 +25,7 @@ class LineaTextField extends StatelessWidget {
     this.validator,
     this.onTap,
     this.readOnly = false,
+    this.enabled = true,
   });
 
   @override
@@ -47,6 +49,7 @@ class LineaTextField extends StatelessWidget {
           validator: validator ?? _defaultValidator,
           readOnly: readOnly,
           onTap: onTap,
+          enabled: enabled,
           decoration: InputDecoration(
             hintText: hintText,
             prefixIcon: maxLines == 1

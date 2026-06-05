@@ -29,6 +29,8 @@ class _EditarLineaScreenState extends State<EditarLineaScreen> {
   final TextEditingController _horarioInicioController =
       TextEditingController();
   final TextEditingController _horarioFinalController = TextEditingController();
+  final TextEditingController _fotoTrufiController = TextEditingController();
+  final TextEditingController _fotoMapaController = TextEditingController();
 
   LineaTrufi? _lineaOriginal;
 
@@ -74,6 +76,8 @@ class _EditarLineaScreenState extends State<EditarLineaScreen> {
     _paradaFinalController.text = linea.paradaFinal;
     _horarioInicioController.text = linea.horarioInicio;
     _horarioFinalController.text = linea.horarioFinal;
+    _fotoTrufiController.text = linea.fotoTrufi;
+    _fotoMapaController.text = linea.fotoMapa;
 
     _tipo = linea.tipo;
     _circulacion = linea.circulacion;
@@ -89,6 +93,8 @@ class _EditarLineaScreenState extends State<EditarLineaScreen> {
     _paradaFinalController.dispose();
     _horarioInicioController.dispose();
     _horarioFinalController.dispose();
+    _fotoTrufiController.dispose();
+    _fotoMapaController.dispose();
     super.dispose();
   }
 
@@ -134,8 +140,8 @@ class _EditarLineaScreenState extends State<EditarLineaScreen> {
         circulacion: _circulacion,
         horarioInicio: _horarioInicioController.text.trim(),
         horarioFinal: _horarioFinalController.text.trim(),
-        fotoTrufi: linea.fotoTrufi,
-        fotoMapa: linea.fotoMapa,
+        fotoTrufi: _fotoTrufiController.text.trim(),
+        fotoMapa: _fotoMapaController.text.trim(),
         color: _color,
         activa: linea.activa,
       );
@@ -353,6 +359,25 @@ class _EditarLineaScreenState extends State<EditarLineaScreen> {
                 },
               ),
               const SizedBox(height: 18),
+
+              LineaTextField(
+                controller: _fotoTrufiController,
+                label: 'Foto trufi',
+                hintText: 'Ruta local de la imagen del trufi',
+                icon: Icons.image_outlined,
+                enabled: false,
+                validator: (_) => null,
+              ),
+              const SizedBox(height: 18),
+
+              LineaTextField(
+                controller: _fotoMapaController,
+                label: 'Foto mapa',
+                hintText: 'Ruta local del mapa de la ruta',
+                icon: Icons.map_outlined,
+                enabled: false,
+                validator: (_) => null,
+              ),
               const SizedBox(height: 26),
 
               SizedBox(

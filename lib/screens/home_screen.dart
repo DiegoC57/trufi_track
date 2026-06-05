@@ -207,14 +207,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 return const LineasLoadingState();
               }
 
-              final lineasFirebase = snapshot.data ?? [];
+              final lineasLocales = snapshot.data ?? [];
 
               return CustomScrollView(
                 slivers: [
                   SliverToBoxAdapter(
                     child: HomeHeader(
                       tipoActual: _tipoActual,
-                      totalLineas: lineasFirebase.length,
+                      totalLineas: lineasLocales.length,
                       searchController: _searchController,
                       queryListenable: _queryNotifier,
                       onSearchChanged: _buscar,
@@ -229,7 +229,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     builder: (context, query, _) {
                       final isSearching = query.trim().isNotEmpty;
                       final lineasFiltradas = _filtrarLineas(
-                        lineasFirebase,
+                        lineasLocales,
                         query,
                       );
 
@@ -244,7 +244,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                             onClearSearch: _limpiarBusqueda,
                           ),
 
-                          if (lineasFirebase.isEmpty)
+                          if (lineasLocales.isEmpty)
                             LineasEmptyState(tipoActual: _tipoActual)
                           else if (lineasFiltradas.isEmpty)
                             const LineasEmptySearchState()
