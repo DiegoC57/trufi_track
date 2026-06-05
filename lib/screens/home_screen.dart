@@ -109,16 +109,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-void _abrirAgregarLinea() {
-  Navigator.pushNamed(context, '/lineas/agregar');
-}
+  void _abrirAgregarLinea() {
+    Navigator.pushNamed(context, '/lineas/agregar');
+  }
 
   void _abrirEditarLinea(LineaTrufi linea) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Editar ${linea.nombre} lo haremos en la Parte 5.'),
-      ),
-    );
+    Navigator.pushNamed(context, '/lineas/editar', arguments: linea);
   }
 
   Future<void> _confirmarEliminarLinea(LineaTrufi linea) async {
