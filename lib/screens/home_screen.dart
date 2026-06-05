@@ -109,13 +109,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-  void _abrirAgregarLinea() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('El formulario Agregar línea lo haremos en la Parte 5.'),
-      ),
-    );
-  }
+void _abrirAgregarLinea() {
+  Navigator.pushNamed(context, '/lineas/agregar');
+}
 
   void _abrirEditarLinea(LineaTrufi linea) {
     ScaffoldMessenger.of(context).showSnackBar(

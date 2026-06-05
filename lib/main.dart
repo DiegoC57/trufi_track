@@ -6,7 +6,7 @@ import 'theme/app_theme.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'screens/auth/login_screen.dart';
-
+import 'screens/lineas/agregar_linea_screen.dart';
 
 /// Punto de entrada de la aplicación TrufiTrack.
 /// Configura la navegación y el tema global.
@@ -37,6 +37,7 @@ class TrufiTrackApp extends StatelessWidget {
        '/home': (context) => const HomeScreen(),
        '/detail': (context) => const DetailScreen(),
        '/login': (context) => const LoginScreen(),
+       '/lineas/agregar': (context) => const AgregarLineaScreen(),
      },
    );
  }
