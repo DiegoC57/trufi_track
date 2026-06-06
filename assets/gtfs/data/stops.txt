@@ -1,0 +1,11 @@
+stop_id,stop_name,stop_lat,stop_lon,route_id,orden,tipo
+0_inicio,Calle José Manuel Antezana,-17.372707600000002,-66.120334,0,1,inicio
+0_fin,Avenida Albina Patiño y Avenida Suarez Miranda,-17.394005500000002,-66.28064060000001,0,2,fin
+1_inicio,Innominada,-17.4164551,-66.3885041,1,1,inicio
+1_fin,Calle República Dominicana y Calle Litoral,-17.4001364,-66.14295220000001,1,2,fin
+2_inicio,Innominada,-17.409065100000003,-66.29838910000001,2,1,inicio
+2_fin,Calle República de Haití y Calle Litoral,-17.399952300000002,-66.14171160000001,2,2,fin
+3_inicio,Innominada,-17.423092800000003,-66.29101220000001,3,1,inicio
+3_fin,Avenida 9 de Abril y Pasaje Scout,-17.3988298,-66.1405517,3,2,fin
+4_inicio,Calle Trojes,-17.3981311,-66.1887521,4,1,inicio
+4_fin,Calle Las Buganvillas,-17.3628652,-66.1395031,4,2,fin
